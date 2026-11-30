@@ -80,7 +80,7 @@ held a name doesn't matter. What matters is how that name has behaved.
 
 | Data | Source | Notes |
 |---|---|---|
-| Positions | IBKR Flex Query (default) or `data/positions.csv` | Quantities, cash per currency, options. Read-only report. |
+| Positions | `data/positions.csv` (default) or an IBKR Flex Query | Quantities, cash per currency, options. Flex is a read-only report. |
 | Prices | Yahoo Finance (via yfinance) | **Adjusted** closes, so dividends and splits are included (total return). |
 | FX rates | Yahoo Finance (`CAD=X`, `JPY=X`, ...) | Units of currency per 1 USD. Yahoo dates FX values a day late; the tool shifts them back to the right session. |
 | Academic factors | Ken French data library | Research-standard factor returns. **Published with a 1–3 month lag.** |
