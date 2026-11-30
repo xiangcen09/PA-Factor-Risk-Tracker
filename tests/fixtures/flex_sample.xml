@@ -1,0 +1,23 @@
+<FlexQueryResponse queryName="risk-tracker positions" type="AF">
+<FlexStatements count="1">
+<FlexStatement accountId="U0000000" fromDate="20261127" toDate="20261127" period="LastBusinessDay" whenGenerated="20261128;083000">
+<OpenPositions>
+<OpenPosition accountId="U0000000" currency="USD" fxRateToBase="1.4245" assetCategory="STK" symbol="AAPL" listingExchange="NASDAQ" multiplier="1" position="20" markPrice="200" positionValue="4000" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U0000000" currency="USD" fxRateToBase="1.4245" assetCategory="STK" symbol="AAPL" listingExchange="NASDAQ" multiplier="1" position="20" markPrice="200" positionValue="4000" levelOfDetail="LOT" side="Long" />
+<OpenPosition accountId="U0000000" currency="CAD" fxRateToBase="1" assetCategory="STK" symbol="RY" listingExchange="TSE" multiplier="1" position="37" markPrice="180" positionValue="6660" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U0000000" currency="USD" fxRateToBase="1.4245" assetCategory="STK" symbol="IWM" listingExchange="ARCA" multiplier="1" position="-10" markPrice="240" positionValue="-2400" levelOfDetail="SUMMARY" side="Short" />
+<OpenPosition accountId="U0000000" currency="USD" fxRateToBase="1.4245" assetCategory="OPT" symbol="AAPL  261218C00200000" underlyingSymbol="AAPL" underlyingListingExchange="NASDAQ" multiplier="100" strike="200" expiry="20261218" putCall="C" position="2" markPrice="12.5" positionValue="2500" levelOfDetail="SUMMARY" side="Long" />
+<OpenPosition accountId="U0000000" currency="USD" fxRateToBase="1.4245" assetCategory="BOND" symbol="T 4 1/2 11/15/33" listingExchange="" multiplier="1" position="1000" markPrice="99.5" positionValue="995" levelOfDetail="SUMMARY" side="Long" />
+</OpenPositions>
+<CashReport>
+<CashReportCurrency accountId="U0000000" currency="BASE_SUMMARY" endingCash="9273.5" />
+<CashReportCurrency accountId="U0000000" currency="CAD" endingCash="5000" />
+<CashReportCurrency accountId="U0000000" currency="USD" endingCash="3000" />
+<CashReportCurrency accountId="U0000000" currency="HKD" endingCash="0.000000001" />
+</CashReport>
+<EquitySummaryInBase>
+<EquitySummaryByReportDateInBase accountId="U0000000" reportDate="20261127" total="108000" />
+</EquitySummaryInBase>
+</FlexStatement>
+</FlexStatements>
+</FlexQueryResponse>

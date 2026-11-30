@@ -1,0 +1,23 @@
+# Secrets (IBKR Flex token, query ID) - never commit
+.env
+
+# Private holdings - never commit (data/positions.example.csv is the shared sample)
+data/positions.csv
+
+# Personal config overrides (your positions source, proxies for your holdings)
+config/*.local.yaml
+
+# Downloaded data cache (rebuildable)
+data/cache/
+
+# Exposure snapshots over time (contain your holdings) - never commit
+data/snapshots/
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local Claude Code settings
+.claude/settings.local.json

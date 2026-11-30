@@ -1,0 +1,58 @@
+# General settings. Factor definitions live in factors.yaml, not here.
+
+base_currency: CAD            # reporting currency of the account
+
+# Where positions come from: csv (data/positions.csv, hand-written) or flex (IBKR Flex Query,
+# read-only; token and query ID in .env - see docs/ibkr_flex_setup.md).
+# To make IBKR your own default without changing this shared file, put `positions_source: flex`
+# in config/settings.local.yaml (gitignored).
+positions_source: csv
+
+# First date of price history to download. Covers the 252-day window, rolling betas and
+# the historical stress replays. If you change it, run the refresh command to re-download.
+history_start: 2015-01-01
+
+regression:
+  return_frequency: daily     # daily | weekly (weekly is more robust for non-US listings)
+
+  # Holdings with fewer observations than this in the window can't be regressed at all
+  # (a 7-factor regression on a few weeks of data is meaningless). Their beta counts as 0, flagged.
+  absolute_min_observations: 30
+
+  # Counts below are in periods of that frequency (trading days or weeks).
+  daily:
+    window: 252               # trailing window for the main regression (~1 trading year)
+    rolling_window: 126       # window for rolling-beta charts (~6 months)
+    newey_west_lags: 5        # HAC lags
+    min_observations: 126     # below this: flagged short history; uses its proxy if one is set
+    periods_per_year: 252     # annualizes alpha
+  weekly:
+    window: 104               # 2 years: 52 weekly points is too thin for 7 factors
+    rolling_window: 52
+    newey_west_lags: 2
+    min_observations: 52
+    periods_per_year: 52
+
+# Warn when factors overlap so much that their betas become unstable.
+collinearity:
+  max_vif: 10                 # variance inflation factor per factor
+  max_condition_number: 30    # whole factor set (on the correlation matrix)
+
+# Flag groups of holdings that behave like one position: average pairwise correlation above these.
+# Residual correlations (after removing factor exposures) are naturally lower, so their bar is lower.
+correlation:
+  cluster_threshold_total: 0.7
+  cluster_threshold_residual: 0.5
+
+# Ridge regression: pulls unstable betas toward zero. Only orthogonalized factors (sectors etc.)
+# are penalized, so academic betas are unchanged. Penalty is dimensionless: for a factor that
+# doesn't overlap with others, beta shrinks by 1/(1 + penalty), i.e. ~9% at 0.1.
+ridge:
+  enabled: false
+  penalty: 0.1
+
+paths:
+  cache_dir: data/cache       # parquet cache for all downloads (gitignored)
+  positions_csv: data/positions.csv   # hand-written holdings (gitignored)
+  snapshots: data/snapshots/exposures.parquet   # daily exposure snapshots (gitignored)
+  flex_statement: data/cache/flex_statement.xml # last downloaded IBKR Flex statement (gitignored)

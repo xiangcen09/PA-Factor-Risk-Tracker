@@ -1,0 +1,34 @@
+# How IBKR symbols become price-data (yfinance) tickers.
+# 1. `overrides` wins if the symbol is listed there.
+# 2. Otherwise, the exchange's suffix is appended (US exchanges have none).
+# Share-class dots/spaces become dashes automatically (RCI.B -> RCI-B.TO, "BRK B" -> BRK-B).
+
+# Exact IBKR symbol -> yfinance ticker, for names the rules get wrong.
+# Example:
+#   SHOP: SHOP.TO
+overrides: {}
+
+# Stand-ins for holdings with too little price history (IPOs, spinoffs, new ETFs).
+# When a holding has fewer than `min_observations` (settings.yaml) in the regression window,
+# it uses its proxy's betas instead, so the exposure snapshot still covers the whole portfolio.
+# Keyed by IBKR symbol; value is a USD-listed yfinance ticker (a sector ETF or close peer).
+# Once the holding has enough history of its own, its own returns are used automatically.
+# Proxies for YOUR holdings belong in config/ticker_map.local.yaml (gitignored), e.g.:
+#   short_history_proxies:
+#     NEWCO: XLK
+short_history_proxies: {}
+
+# IBKR exchange code -> yfinance suffix. Add an exchange here, no code change needed.
+exchange_suffixes:
+  TSE: ".TO"       # Toronto Stock Exchange (IBKR's code)
+  TSX: ".TO"       # same exchange, common alternative label
+  VENTURE: ".V"    # TSX Venture
+  NEO: ".NE"       # Cboe Canada (formerly NEO)
+  TSEJ: ".T"       # Tokyo Stock Exchange
+  SFB: ".ST"       # Nasdaq Stockholm
+  SEHK: ".HK"      # Hong Kong
+  LSE: ".L"        # London
+  IBIS: ".DE"      # Xetra (Germany)
+  SBF: ".PA"       # Euronext Paris
+  AEB: ".AS"       # Euronext Amsterdam
+  EBS: ".SW"       # SIX Swiss Exchange

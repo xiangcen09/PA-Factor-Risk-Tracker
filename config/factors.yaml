@@ -1,0 +1,168 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# FACTOR REGISTRY
+# This file is the single source of truth for which factors exist and which are on.
+#   • Turn a factor on/off: flip `enabled`.
+#   • Add a factor: copy a block, give it a new id, pick a source type.
+#   • The dashboard sidebar can also toggle factors live without editing this file.
+# No Python changes should ever be needed to add/remove a factor of an existing source type.
+#
+# Source types:
+#   french      -> a column from a Ken French data library file (already a long-short return)
+#   etf         -> an ETF's return minus the risk-free rate
+#   etf_spread  -> long ETF return minus short ETF return (e.g. MTUM - IWB)
+#   fx          -> daily % change in an exchange rate
+#   yield       -> an annualized yield in percent (e.g. ^IRX), turned into a daily rate
+#   splice      -> `base` series, continued after its last date by `extension` (optionally calibrated)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Factor data modes (toggle: Ken French vs. ETF proxies) ───────────────────
+# french: research-grade long-short factors, comparable to published work, but lag 1-3 months.
+# etf:    tradable ETF stand-ins, current to yesterday, but approximate (diluted, not
+#         market-neutral, rarely rebalanced). Betas are NOT on the same scale as French betas.
+# In a mode with `proxy_key`, a factor that has that block uses it instead of its main source.
+# A factor that has no proxy and still needs an `unavailable_sources` source is dropped (with a note).
+factor_data_modes:
+  french:
+    label: "Ken French (research-grade, lags 1-3 months)"
+    risk_free: {source: french, dataset: ff5_daily, column: RF}
+  etf:
+    label: "ETF proxies (up to date, approximate)"
+    risk_free: {source: yield, ticker: "^IRX"}   # 13-week T-bill yield, % per year
+    proxy_key: etf_proxy
+    unavailable_sources: [french]
+  # hybrid: Ken French data wherever it exists; after the last French date, factors whose ETF proxy
+  # tracks them closely are estimated as a + b x proxy (a, b fitted on the last `calibration_days`
+  # of overlap, so estimates stay on the French scale). Weaker or missing proxies: dropped.
+  hybrid:
+    label: "Ken French + ETF-estimated recent months (strong proxies only)"
+    risk_free:
+      source: splice
+      base: {source: french, dataset: ff5_daily, column: RF}
+      extension: {source: yield, ticker: "^IRX"}
+    splice_key: etf_proxy
+    min_proxy_correlation: 0.75   # full-overlap daily corr; 2026: MKT 1.00, SMB 0.95, HML 0.80 | MOM 0.71, RMW 0.31
+    calibration_days: 504
+    unavailable_sources: [french]
+
+default_factor_data: french
+
+# The factor used for beta-adjusted exposure ("your portfolio behaves like $X of the market").
+market_factor: MKT
+
+groups:
+  academic:
+    label: "Academic (Fama-French, US)"
+    orthogonalize: false
+  industry:
+    label: "US Industry (SPDR sectors)"
+    orthogonalize: true                  # residualize vs. the enabled academic factors
+    orthogonalize_against: enabled_academic
+  theme:
+    label: "Themes"
+    orthogonalize: true
+    orthogonalize_against: enabled_academic
+  macro:
+    label: "Macro"
+    orthogonalize: true
+    orthogonalize_against: enabled_academic
+  fx:
+    label: "Currency"
+    orthogonalize: false
+
+# Ken French datasets used by `french` sources. File names verified against
+# https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html (Nov 2026)
+french_datasets:
+  ff5_daily: F-F_Research_Data_5_Factors_2x3_daily   # Mkt-RF, SMB, HML, RMW, CMA, RF
+  mom_daily: F-F_Momentum_Factor_daily               # Mom
+  strev_daily: F-F_ST_Reversal_Factor_daily          # ST_Rev
+
+factors:
+  # ── Academic ──────────────────────────────────────────────────────────────
+  MKT:
+    group: academic
+    name: "Market (Mkt-RF)"
+    source: french
+    dataset: ff5_daily
+    column: "Mkt-RF"
+    enabled: true
+    etf_proxy: {source: etf, ticker: VTI}                       # whole US market minus T-bills
+  SMB:
+    group: academic
+    name: "Size (SMB)"
+    source: french
+    dataset: ff5_daily
+    column: "SMB"
+    enabled: true
+    etf_proxy: {source: etf_spread, long: IWM, short: IWB}      # Russell 2000 - Russell 1000
+  HML:
+    group: academic
+    name: "Value (HML)"
+    source: french
+    dataset: ff5_daily
+    column: "HML"
+    enabled: true
+    etf_proxy: {source: etf_spread, long: IWD, short: IWF}      # Russell 1000 Value - Growth
+  RMW:
+    group: academic
+    name: "Profitability (RMW)"
+    source: french
+    dataset: ff5_daily
+    column: "RMW"
+    enabled: true
+    etf_proxy: {source: etf_spread, long: QUAL, short: IWB}     # loose: MSCI "quality" mixes ROE/leverage/stability
+  CMA:
+    group: academic
+    name: "Investment (CMA)"
+    source: french
+    dataset: ff5_daily
+    column: "CMA"
+    enabled: true                                               # no ETF proxy: dropped in etf mode
+  MOM:
+    group: academic
+    name: "Momentum (UMD)"
+    source: french
+    dataset: mom_daily
+    column: "Mom"
+    enabled: true
+    etf_proxy: {source: etf_spread, long: MTUM, short: IWB}     # rebalances only twice a year
+  STREV:
+    group: academic
+    name: "Short-Term Reversal"
+    source: french
+    dataset: strev_daily
+    column: "ST_Rev"
+    enabled: true                                               # no ETF proxy: dropped in etf mode
+
+  # ── US Industry (orthogonalized vs. academic factors) ─────────────────────
+  XLB:  {group: industry, name: "Materials",              source: etf, ticker: XLB,  enabled: true}
+  XLC:  {group: industry, name: "Communication Services", source: etf, ticker: XLC,  enabled: true}
+  XLE:  {group: industry, name: "Energy",                 source: etf, ticker: XLE,  enabled: true}
+  XLF:  {group: industry, name: "Financials",             source: etf, ticker: XLF,  enabled: true}
+  XLI:  {group: industry, name: "Industrials",            source: etf, ticker: XLI,  enabled: true}
+  XLK:  {group: industry, name: "Technology",             source: etf, ticker: XLK,  enabled: true}
+  XLP:  {group: industry, name: "Consumer Staples",       source: etf, ticker: XLP,  enabled: true}
+  XLRE: {group: industry, name: "Real Estate",            source: etf, ticker: XLRE, enabled: true}
+  XLU:  {group: industry, name: "Utilities",              source: etf, ticker: XLU,  enabled: true}
+  XLV:  {group: industry, name: "Health Care",            source: etf, ticker: XLV,  enabled: true}
+  XLY:  {group: industry, name: "Consumer Discretionary", source: etf, ticker: XLY,  enabled: true}
+
+  # ── Examples for later: off by default; flip `enabled` to try them ─────────
+  SEMIS:    {group: theme, name: "Semiconductors",       source: etf, ticker: SMH,  enabled: false}
+  DEFENSE:  {group: theme, name: "Aerospace & Defense",  source: etf, ticker: ITA,  enabled: false}
+
+  DURATION: {group: macro, name: "Long Treasuries", source: etf, ticker: TLT, enabled: false}
+  CREDIT:   {group: macro, name: "Credit (HYG-IEF)", source: etf_spread, long: HYG, short: IEF, enabled: false}
+
+  USDCAD:   {group: fx, name: "USD/CAD", source: fx, ticker: "CAD=X", enabled: false}   # CAD per USD (verified)
+
+# ── Model presets (pick in the dashboard; they set which academic factors are on) ──
+# In etf mode, preset factors without an ETF proxy (CMA, STREV) are dropped automatically.
+models:
+  CAPM:    [MKT]
+  FF3:     [MKT, SMB, HML]
+  Carhart: [MKT, SMB, HML, MOM]
+  FF5:     [MKT, SMB, HML, RMW, CMA]
+  FF6:     [MKT, SMB, HML, RMW, CMA, MOM]
+  FF7:     [MKT, SMB, HML, RMW, CMA, MOM, STREV]   # default
+
+default_model: FF7

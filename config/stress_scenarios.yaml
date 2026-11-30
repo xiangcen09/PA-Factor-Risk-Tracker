@@ -1,0 +1,14 @@
+# Historical stress replays: what would TODAY's portfolio have done in these periods?
+# Return is measured close-to-close from `start` to `end` (if a date isn't a trading day for a
+# holding, its last close on or before that date is used). Add a scenario: copy a line.
+#
+# Two numbers per scenario:
+#   actual         - what today's holdings (or their short-history proxies) really did
+#   factor-implied - today's betas x the factors' moves in the period (excludes alpha and T-bills)
+# Holdings that didn't exist yet and have no proxy are filled in with their factor-implied return.
+
+scenarios:
+  covid_2020:   {name: "COVID crash",         start: 2020-02-19, end: 2020-03-23, note: "S&P 500 peak to trough"}
+  rates_2022:   {name: "2022 rate shock",     start: 2022-01-03, end: 2022-10-12, note: "Fed hiking cycle; S&P 500 peak to trough"}
+  carry_2024:   {name: "Yen carry unwind",    start: 2024-07-31, end: 2024-08-05, note: "BoJ hike; Nikkei crash on Aug 5"}
+  deepseek_2025: {name: "DeepSeek AI shock",  start: 2025-01-24, end: 2025-01-27, note: "Cheap Chinese AI model; NVDA -17% in a day"}

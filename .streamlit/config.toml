@@ -1,0 +1,7 @@
+# Personal portfolio data: serve the dashboard to this machine only (not the local network).
+[server]
+address = "localhost"
+headless = true
+
+[browser]
+gatherUsageStats = false

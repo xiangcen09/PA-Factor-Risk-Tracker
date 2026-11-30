@@ -1,0 +1,33 @@
+[project]
+name = "risk-factor-tracker"
+version = "0.1.0"
+description = "Read-only factor-risk tracker for an IBKR portfolio"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "ibflex>=1.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "plotly>=7.2.0",
+    "pyarrow>=26.0.1",
+    "pyyaml>=6.0.4",
+    "scipy>=1.18.1",
+    "statsmodels>=0.15.0",
+    "streamlit>=1.67.0",
+    "yfinance>=1.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+# Run tests from the project root so `import src.data...` works,
+# matching the `python -m src.data.refresh` style used in CLAUDE.md.
+pythonpath = ["."]
+testpaths = ["tests"]
+# Internet tests are skipped by default; run them with `uv run pytest -m network`.
+addopts = "-m 'not network'"
+markers = ["network: test downloads real data from the internet"]
