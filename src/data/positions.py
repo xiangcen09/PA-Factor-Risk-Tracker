@@ -17,20 +17,31 @@ from src.data.tickers import price_ticker
 
 REQUIRED_COLUMNS = ["symbol", "exchange", "currency", "quantity"]
 OPTIONAL_COLUMNS = {"asset_class": "", "underlying": "", "multiplier": 1.0, "strike": None,
-                    "expiry": None, "put_call": "", "mark_price": None}
+                    "expiry": None, "put_call": "", "mark_price": None,
+                    "yahoo_ticker": ""}  # set when the ticker is already in Yahoo form (manual entry)
 CASH_SYMBOL = "CASH"
 OPTION = "OPT"
 
 
+POSITION_SOURCES = ["csv", "flex", "holdings"]
+
+
 def load_positions(source: str | None = None, refresh: bool = False) -> pd.DataFrame:
-    """Positions from the configured source (settings.yaml `positions_source`: csv or flex)."""
+    """Positions from the configured source (settings.yaml `positions_source`).
+
+    csv: data/positions.csv (quantities) | flex: IBKR Flex Query | holdings: data/holdings.yaml
+    (tickers with % weights or dollar values, entered in the dashboard or imported from a screenshot).
+    """
     source = source or load_settings().get("positions_source", "csv")
     if source == "csv":
         return load_positions_csv()
     if source == "flex":
         from src.data.flex import load_positions_flex  # only needed (and only touches IBKR) when chosen
         return load_positions_flex(refresh=refresh)
-    raise ValueError(f"Unknown positions_source {source!r}: use 'csv' or 'flex'")
+    if source == "holdings":
+        from src.data.holdings import load_positions_holdings
+        return load_positions_holdings()
+    raise ValueError(f"Unknown positions_source {source!r}: use one of {POSITION_SOURCES}")
 
 
 def load_positions_csv(path: Path | None = None) -> pd.DataFrame:
@@ -77,10 +88,11 @@ def add_tickers(positions: pd.DataFrame, ticker_map: dict) -> pd.DataFrame:
 
     positions["is_cash"] = positions["symbol"] == CASH_SYMBOL
     positions["is_option"] = positions["asset_class"] == OPTION
+    positions["yahoo_ticker"] = positions["yahoo_ticker"].fillna("").astype(str).str.strip()
     positions["ticker"] = [
-        None if is_cash else price_ticker(underlying if is_option else symbol, exchange, ticker_map)
-        for symbol, underlying, exchange, is_cash, is_option in zip(
+        None if is_cash else (yahoo or price_ticker(underlying if is_option else symbol, exchange, ticker_map))
+        for symbol, underlying, exchange, is_cash, is_option, yahoo in zip(
             positions["symbol"], positions["underlying"], positions["exchange"],
-            positions["is_cash"], positions["is_option"])
+            positions["is_cash"], positions["is_option"], positions["yahoo_ticker"])
     ]
     return positions

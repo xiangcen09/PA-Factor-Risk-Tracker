@@ -13,7 +13,7 @@ from src.config import load_factor_registry, load_settings, load_ticker_map
 from src.data.factors import (FactorDataSources, build_factor_returns, estimated_after, factor_input_tickers,
                               resolve_specs, select_factors)
 from src.data.positions import load_positions
-from src.data.prices import get_closes, get_fx_per_usd, get_usd_closes
+from src.data.prices import get_closes, get_fx_per_usd, get_usd_closes, listing_currency
 from src.data.returns import daily_returns_frame, excess_returns, to_weekly
 from src.models.collinearity import CollinearityReport, diagnose
 from src.models.exposures import (HoldingRegression, attribution, beta_table, compute_weights,
@@ -187,6 +187,14 @@ class PortfolioAnalysis:
         return non_cash.loc[~non_cash.index.isin(regressed), "weight"].fillna(0).sum()
 
 
+def price_divisor(ticker: str) -> float:
+    """100 for tickers quoted in a minor unit (pence, cents), else 1. Unknown -> 1."""
+    try:
+        return listing_currency(ticker)[1]
+    except Exception:  # no metadata: assume the quote is in the major currency
+        return 1.0
+
+
 def latest_risk_free_rate(refresh: bool) -> float:
     """Latest 13-week T-bill yield as a continuously compounded annual rate (for option pricing)."""
     annual = get_closes(["^IRX"], refresh)[0]["^IRX"].dropna().iloc[-1] / 100.0
@@ -201,7 +209,9 @@ def latest_weights(positions: pd.DataFrame, base_currency: str,
     """
     tickers = list(positions.loc[~positions["is_cash"], "ticker"])
     local_closes, _failed = get_closes(tickers, refresh)
-    last_price = {ticker: local_closes[ticker].dropna().iloc[-1] for ticker in local_closes.columns}
+    # Latest close in the major currency: London quotes in pence, so divide by 100 there.
+    last_price = {ticker: local_closes[ticker].dropna().iloc[-1] / price_divisor(ticker)
+                  for ticker in local_closes.columns}
 
     options = pd.DataFrame()
     if positions["is_option"].any():

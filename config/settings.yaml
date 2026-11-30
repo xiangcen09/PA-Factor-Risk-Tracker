@@ -2,8 +2,9 @@
 
 base_currency: CAD            # reporting currency of the account
 
-# Where positions come from: csv (data/positions.csv, hand-written) or flex (IBKR Flex Query,
-# read-only; token and query ID in .env - see docs/ibkr_flex_setup.md).
+# Where positions come from: csv (data/positions.csv, hand-written quantities), flex (IBKR Flex
+# Query, read-only; token and query ID in .env - see docs/ibkr_flex_setup.md), or holdings
+# (data/holdings.yaml: tickers with % weights or dollar values, entered in the dashboard).
 # To make IBKR your own default without changing this shared file, put `positions_source: flex`
 # in config/settings.local.yaml (gitignored).
 positions_source: csv
@@ -56,3 +57,4 @@ paths:
   positions_csv: data/positions.csv   # hand-written holdings (gitignored)
   snapshots: data/snapshots/exposures.parquet   # daily exposure snapshots (gitignored)
   flex_statement: data/cache/flex_statement.xml # last downloaded IBKR Flex statement (gitignored)
+  holdings: data/holdings.yaml                  # manual entry: tickers + weights or values (gitignored)

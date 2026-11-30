@@ -4,6 +4,8 @@ This is the ONLY module that talks to yfinance. yfinance is unofficial and can b
 rate-limit, so every ticker is cached separately and downloads are retried gently.
 """
 
+import json
+
 import pandas as pd
 import yfinance as yf
 
@@ -12,6 +14,40 @@ from src.data.cache import load_or_build, with_retries
 
 # Yahoo quotes "XXX=X" as units of currency XXX per 1 USD (e.g. CAD=X ~ 1.38).
 FX_TICKER_FORMAT = "{currency}=X"
+
+# Some exchanges quote prices in a minor unit: London in pence (GBp), Johannesburg in cents (ZAc),
+# Tel Aviv in agorot (ILA). Price / divisor = price in the major currency.
+MINOR_UNITS = {"GBp": ("GBP", 100.0), "GBX": ("GBP", 100.0), "ZAc": ("ZAR", 100.0), "ILA": ("ILS", 100.0)}
+
+
+def get_quote_currency(ticker: str, refresh: bool = False) -> str:
+    """The currency Yahoo quotes `ticker` in (e.g. 'USD', 'CAD', 'GBp'), cached in data/cache/.
+
+    Raises ValueError for a ticker Yahoo doesn't know.
+    """
+    path = cache_dir() / "quote_currencies.json"
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if ticker in known and not refresh:
+        return known[ticker]
+
+    def fetch() -> str:
+        try:
+            return yf.Ticker(ticker).fast_info.currency
+        except KeyError:
+            raise ValueError(f"Yahoo has no quote for {ticker!r}") from None
+
+    currency = with_retries(fetch, attempts=2)
+    if not currency:
+        raise ValueError(f"Yahoo has no quote for {ticker!r}")
+    known[ticker] = currency
+    path.write_text(json.dumps(known, indent=1, sort_keys=True), encoding="utf-8")
+    return currency
+
+
+def listing_currency(ticker: str, refresh: bool = False) -> tuple[str, float]:
+    """(major currency, divisor): e.g. ('GBP', 100) for a London stock quoted in pence."""
+    currency = get_quote_currency(ticker, refresh)
+    return MINOR_UNITS.get(currency, (currency.upper(), 1.0))
 
 
 def download_close_history(ticker: str, start: str) -> pd.DataFrame:

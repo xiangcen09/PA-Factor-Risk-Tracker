@@ -112,6 +112,14 @@ def test_fx_dates_line_up_with_a_usd_priced_cad_fund():
 
 
 @pytest.mark.network
+def test_listing_currencies_and_london_pence():
+    assert prices.listing_currency("SHOP.TO") == ("CAD", 1.0)
+    assert prices.listing_currency("HSBA.L") == ("GBP", 100.0)   # quoted in pence: divide by 100
+    with pytest.raises(ValueError):
+        prices.get_quote_currency("NOPE123XYZ")
+
+
+@pytest.mark.network
 def test_toronto_listing_in_usd_matches_its_nyse_listing():
     # Royal Bank trades in Toronto (CAD) and New York (USD): converting one must reproduce the other.
     from src.data.returns import daily_returns

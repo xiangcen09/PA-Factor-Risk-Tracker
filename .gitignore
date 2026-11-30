@@ -3,6 +3,7 @@
 
 # Private holdings - never commit (data/positions.example.csv is the shared sample)
 data/positions.csv
+data/holdings.yaml
 
 # Personal config overrides (your positions source, proxies for your holdings)
 config/*.local.yaml
