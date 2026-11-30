@@ -1,20 +1,20 @@
 # Portfolio Factor Risk Tracker
 
-A personal, **read-only** risk tool for my IBKR account. It estimates factor exposures
+A personal, **read-only** risk tool for an IBKR account. It estimates factor exposures
 (Fama-French 5 + Momentum + Short-Term Reversal, plus US industry factors), shows a
 correlation matrix, and flags hidden concentration risk. Inspired by Sparkline Capital's
 ETF factor regression / correlation views. The phased roadmap is in `PLAN.md`.
 
-## About me (how to work with me)
-- I can read and follow Python reasonably well, but I'm weak at writing it. You write the code.
-- Before writing code for anything non-trivial, give me a short plain-English plan and wait for my OK.
-- After each change, tell me in 2–4 sentences what you changed, why, and how to run or check it.
+## Working agreement (how to work on this project)
+- The user reads Python but prefers that you write the code.
+- Before writing code for anything non-trivial, give a short plain-English plan and wait for an OK.
+- After each change, explain in 2–4 sentences what you changed, why, and how to run or check it.
 - Keep code simple and readable over clever. Short functions, clear names, comments that explain
   the *finance* reasoning (why), not just the mechanics.
 - Work in small steps. Run the tests after every change. Commit to git after each working step
   with a clear message.
 - When you finish a step in `PLAN.md`, tick its checkbox.
-- If something is ambiguous about the finance/methodology, ask me instead of guessing.
+- If something is ambiguous about the finance/methodology, ask instead of guessing.
 
 ## Hard rules
 - **Never place, modify, or cancel orders.** This tool only reads positions and prices.

@@ -108,3 +108,7 @@ yours in `config/settings.local.yaml`.
 - Academic factors from the [Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html),
   published with a 1–3 month lag.
 - Downloads are cached in `data/cache/` (gitignored).
+
+## License
+
+[MIT](LICENSE). Use, copy and modify freely; keep the copyright notice. No warranty.
