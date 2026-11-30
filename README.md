@@ -23,22 +23,51 @@ cancels orders.**
    cd <the cloned folder>
    uv sync
    ```
-3. **Add your positions.** Start from the sample portfolio:
+3. **Open the dashboard:**
    ```
-   cp data/positions.example.csv data/positions.csv      # Windows: copy data\positions.example.csv data\positions.csv
-   ```
-   Then edit it with your holdings (format below). Git ignores `data/positions.csv`, so your holdings
-   never get committed.
-4. **Download data and open the dashboard:**
-   ```
-   uv run python -m src.data.refresh
    uv run streamlit run src/app.py
    ```
    Then open http://localhost:8501. The dashboard only accepts connections from your own computer.
+4. **Add your positions.** The easiest way: in the sidebar choose **Positions → Manual entry**, then type or
+   paste tickers with **% weights or dollar values**, or import a broker screenshot (see below), and click
+   **Check & save**. Other options: a CSV of share quantities, or an IBKR connection.
 
-## Positions file
+## Three ways to enter positions
 
-`data/positions.csv`, one row per holding:
+| Source | Best for | What you provide |
+|---|---|---|
+| **Manual entry** | Anyone, any broker, or a model portfolio | Yahoo tickers with % weights or dollar values, typed, pasted or read from a screenshot |
+| **CSV file** | Exact share counts | `data/positions.csv` with quantities (format below) |
+| **IBKR Flex Query** | Interactive Brokers accounts | A read-only report, refreshed automatically |
+
+Your holdings stay on your computer: git ignores `data/holdings.yaml`, `data/positions.csv` and `.env`.
+
+### Manual entry
+
+- **Tickers** in Yahoo format: `AAPL`, `SHOP.TO` (Toronto), `7203.T` (Tokyo), `HSBA.L` (London). Use `CASH` with
+  a currency for cash. Negative amounts are shorts.
+- **% weights:** anything short of 100% is left as cash in your base currency; over 100% is leverage. A
+  portfolio size (default 100,000) is used only for dollar figures.
+- **Dollar values**, with an **FX toggle** for the currency the amounts are in: CAD, USD, ..., or each holding's
+  own currency. Values are converted at today's exchange rates; a row's own currency overrides the toggle.
+- **Paste lines** like `AAPL 8%`, `SHOP.TO 5,000 CAD` or `cash 10% USD`, or paste cells from a spreadsheet into
+  the grid.
+- **Check & save** looks up every ticker on Yahoo, shows its currency, price, share count and weight, and won't
+  save until every ticker is recognized.
+
+### Import a screenshot or PDF statement
+
+Upload a screenshot of your broker's holdings page, or a PDF statement, and Claude (Anthropic's AI model)
+reads the holdings into the table for you to **review before saving**. It flags low-confidence rows, missing
+tickers, and rows that don't add up to the account total shown.
+
+- Needs an Anthropic API key: add `ANTHROPIC_API_KEY=...` to `.env` (get one at console.anthropic.com).
+- Each import costs about 2–3 cents. The file is sent to Anthropic for processing.
+
+## Positions file (CSV)
+
+To start from the sample: `cp data/positions.example.csv data/positions.csv` (Windows: `copy`), then
+choose **Positions → CSV file**. One row per holding:
 
 ```
 symbol,exchange,currency,quantity

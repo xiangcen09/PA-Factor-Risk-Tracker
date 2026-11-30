@@ -86,6 +86,14 @@ Start each phase by pasting its prompt. Use plan mode (Shift+Tab) so Claude prop
 - [x] Turn on themes / ETF proxies / macro factors from the registry (each verified end to end; also fixed Yahoo FX date alignment)
 - [x] Website version, part 1: read-only FastAPI JSON API over the engine (`src/api.py`)
 - [ ] Website version, part 2: a web front end on the API (framework to be chosen)
+
+### Phase 8: Easier input for people not on IBKR
+- [x] Manual entry: tickers with % weights or dollar values, FX toggle for the values' currency, weights short
+      of 100% = cash; editable grid, paste lines, Check & save against Yahoo (`data/holdings.yaml`)
+- [x] Screenshot / PDF import with Claude (structured output), reviewed in the editor; total-mismatch and
+      low-confidence flags
+- [x] London (pence) prices divided by 100 in weights
+- [ ] Broker CSV import presets (Questrade, Wealthsimple, Schwab, Fidelity, ...) via a YAML column mapping
 - [x] Revisit a "hybrid" factor mode: French data, with the lagged months estimated from ETF proxies.
       Worth it only for factors whose proxies track well. Nov 2026 daily correlations vs. French:
       MKT 1.00, SMB 0.95, HML 0.80, MOM 0.71, RMW 0.31. Built: `hybrid` mode, strong proxies only (corr >= 0.75)

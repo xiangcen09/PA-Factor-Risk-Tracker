@@ -80,7 +80,7 @@ held a name doesn't matter. What matters is how that name has behaved.
 
 | Data | Source | Notes |
 |---|---|---|
-| Positions | `data/positions.csv` (default) or an IBKR Flex Query | Quantities, cash per currency, options. Flex is a read-only report. |
+| Positions | `data/positions.csv` (default), manual entry (`data/holdings.yaml`), or an IBKR Flex Query | Quantities, or % weights / dollar values that are converted to quantities at today's prices and exchange rates. Flex is a read-only report. A screenshot import reads holdings with Claude for you to review. |
 | Prices | Yahoo Finance (via yfinance) | **Adjusted** closes, so dividends and splits are included (total return). |
 | FX rates | Yahoo Finance (`CAD=X`, `JPY=X`, ...) | Units of currency per 1 USD. Yahoo dates FX values a day late; the tool shifts them back to the right session. |
 | Academic factors | Ken French data library | Research-standard factor returns. **Published with a 1–3 month lag.** |
@@ -262,7 +262,12 @@ honest description changes from "an anti-market value stock with lots of noise" 
 
 ### Weights
 
-- **Market value** = quantity × latest close, converted to CAD at today's exchange rate.
+- **Market value** = quantity × latest close, converted to CAD at today's exchange rate. (London prices
+  are quoted in pence and are divided by 100 first.)
+- **Manual entry** is converted to quantities first. A weight becomes weight × portfolio size in CAD; a
+  dollar value is converted from the currency it was entered in (the FX toggle) into the holding's listing
+  currency at today's rate. Either is then divided by the latest price. Weights short of 100% become cash,
+  so the analysis then works exactly as with share counts.
 - **Net liquidation value (NLV)** = the sum of all market values, including cash. Shorts count as
   negative.
 - **Weight** = exposure ÷ NLV. For stocks and cash, exposure equals market value.

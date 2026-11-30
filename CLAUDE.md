@@ -150,6 +150,14 @@ tests/
   session's close. `prices.align_fx_to_session` shifts them back; checked by FXC vs CAD=X and RY.TO vs RY tests.
 - Exposure snapshots (`data/snapshots/`, gitignored): one per day per settings; the dashboard auto-saves only on
   default settings; `src.snapshot` can be scheduled. Tests redirect them via `RISK_TRACKER_SNAPSHOTS`.
+- Positions sources: `csv` (quantities), `flex` (IBKR), `holdings` (manual entry in `data/holdings.yaml`: % weights or
+  dollar values with a values-currency FX toggle; converted to quantities at today's prices/FX in
+  `src/data/holdings.py`). Every source must produce the same standard positions table. Tests redirect the
+  holdings file via `RISK_TRACKER_HOLDINGS`.
+- Screenshot/PDF import (`src/data/screenshot.py`) uses the Claude API with a strict JSON schema; results are only
+  ever loaded into the editor for review, never analyzed directly. Tests use a fake client: never spend API money in
+  tests.
+- Yahoo quotes some exchanges in minor units (London GBp): divide by `listing_currency(...)[1]` for prices in money.
 
 ## Testing (must pass before anything is "done")
 Sanity checks against known ETFs with the FF5+MOM+STREV model on recent data:
