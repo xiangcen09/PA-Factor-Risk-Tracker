@@ -23,7 +23,9 @@ from plotly.subplots import make_subplots  # noqa: E402
 from src.config import load_factor_registry, load_settings  # noqa: E402
 from src.data.factors import preset_controlled_factors, resolve_specs, select_factors  # noqa: E402
 from src.data.holdings import (INPUT_TYPES, LISTING, Holdings, clean_rows, holdings_path,  # noqa: E402
-                               load_holdings, parse_pasted, resolve_live, save_holdings)
+                               live_quote, live_units_per_usd, load_holdings, parse_pasted, resolve_live,
+                               save_holdings)
+from src.data.screenshot import extract, to_editor_rows  # noqa: E402
 from src.data.positions import positions_fingerprint  # noqa: E402
 from src.data.refresh import refresh_all_data  # noqa: E402
 from src.models.analysis import (analyze_portfolio, correlation_view, holding_rolling_betas,  # noqa: E402
@@ -214,6 +216,28 @@ def holdings_editor() -> None:
         right.caption("Tickers in Yahoo format: `AAPL`, `SHOP.TO`, `7203.T`, `HSBA.L`. Use `CASH` (with a "
                       "currency) for cash. Negative amounts are shorts.")
 
+        with st.popover("Import a screenshot or PDF"):
+            st.caption("Claude reads the holdings from a broker screenshot or statement; you review them in the table "
+                       "below before saving. The file is sent to Anthropic for processing (about 2-3 cents each). "
+                       "Needs ANTHROPIC_API_KEY in .env.")
+            upload = st.file_uploader("Screenshot or PDF", type=["png", "jpg", "jpeg", "webp", "gif", "pdf"])
+            if upload is not None and st.button("Read holdings"):
+                try:
+                    with st.spinner("Reading the holdings..."):
+                        result = to_editor_rows(extract(upload.getvalue(), upload.type), live_quote, live_units_per_usd)
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.session_state.holdings_rows = clean_rows(result.rows)
+                    st.session_state.holdings_settings = Holdings("values", LISTING, saved.notional, result.rows)
+                    st.session_state.holdings_version += 1
+                    st.session_state.import_warnings = result.warnings or ["No issues found; still check each row."]
+                    st.rerun()
+
+        if st.session_state.get("import_warnings"):
+            st.warning("**Review the imported rows before saving:**\n\n"
+                       + "\n".join(f"- {w}" for w in st.session_state.import_warnings))
+
         with st.popover("Paste lines"):
             pasted = st.text_area("One per line, e.g. `AAPL 8%`, `SHOP.TO 5,000 CAD`, `cash 10% USD`", height=150)
             if st.button("Add to the table") and pasted.strip():
@@ -245,6 +269,7 @@ def holdings_editor() -> None:
                 save_holdings(draft)
                 st.session_state.holdings_rows = clean_rows(edited)
                 st.session_state.holdings_settings = draft
+                st.session_state.import_warnings = None
                 st.success(f"Saved {len(clean_rows(edited))} holdings. Total {resolved.total_value:,.0f} {base}"
                            + (f"; {resolved.cash_remainder_weight:+.1f}% left as cash."
                               if input_type == "weights" and abs(resolved.cash_remainder_weight) > 1e-9 else "."))

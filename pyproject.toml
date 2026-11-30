@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Read-only factor-risk tracker for an IBKR portfolio"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.14.0",
     "fastapi>=0.165.0",
     "ibflex>=1.2",
     "numpy>=2.5.5",
