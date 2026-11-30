@@ -22,6 +22,9 @@ from plotly.subplots import make_subplots  # noqa: E402
 
 from src.config import load_factor_registry, load_settings  # noqa: E402
 from src.data.factors import preset_controlled_factors, resolve_specs, select_factors  # noqa: E402
+from src.data.holdings import (INPUT_TYPES, LISTING, Holdings, clean_rows, holdings_path,  # noqa: E402
+                               load_holdings, parse_pasted, resolve_live, save_holdings)
+from src.data.positions import positions_fingerprint  # noqa: E402
 from src.data.refresh import refresh_all_data  # noqa: E402
 from src.models.analysis import (analyze_portfolio, correlation_view, holding_rolling_betas,  # noqa: E402
                                  pair_rolling_correlation)
@@ -69,7 +72,8 @@ def unavailable_factors(mode: str) -> list[str]:
 
 
 @st.cache_data(show_spinner="Running factor regressions...")
-def run_analysis(model, mode, frequency, factor_ids: tuple, ridge, window, positions_source):
+def run_analysis(model, mode, frequency, factor_ids: tuple, ridge, window, positions_source, positions_version):
+    # positions_version only makes the cache key change when the positions file changes.
     return analyze_portfolio(model=model, mode=mode, frequency=frequency, factor_ids=list(factor_ids),
                              ridge=ridge, window=window, positions_source=positions_source)
 
@@ -108,15 +112,17 @@ def reset_preset_checkboxes():
         st.session_state[f"factor_{factor_id}"] = factor_id in chosen
 
 
-POSITION_SOURCES = {"csv": "Manual CSV (data/positions.csv)", "flex": "IBKR Flex Query (read-only)"}
+POSITION_SOURCES = {"csv": "CSV file (data/positions.csv)", "flex": "IBKR Flex Query (read-only)",
+                    "holdings": "Manual entry (weights or values)"}
 
 with st.sidebar:
     st.header("Settings")
     source_names = list(POSITION_SOURCES)
     positions_source = st.radio("Positions", source_names, format_func=POSITION_SOURCES.get,
                                 index=source_names.index(settings.get("positions_source", "csv")),
-                                help="IBKR Flex downloads a read-only statement using the token and query ID in "
-                                     ".env (see docs/ibkr_flex_setup.md).")
+                                help="CSV: share quantities in data/positions.csv. IBKR Flex: a read-only statement "
+                                     "(token and query ID in .env, see docs/ibkr_flex_setup.md). Manual entry: "
+                                     "tickers with % weights or dollar values, typed, pasted or read from a screenshot.")
     model_names = list(registry["models"])
     model = st.selectbox("Model preset", model_names, index=model_names.index(registry["default_model"]),
                          key="model", on_change=reset_preset_checkboxes,
@@ -176,7 +182,92 @@ if not factor_ids:
     st.warning("Select at least one factor in the sidebar.")
     st.stop()
 
-settings_key = (model, mode, frequency, tuple(factor_ids), ridge, int(window), positions_source)
+
+# ── Manual holdings editor (positions source: Manual entry) ──────────────────
+def holdings_editor() -> None:
+    """Type, paste or import holdings as % weights or dollar values; check against Yahoo, then save."""
+    if "holdings_rows" not in st.session_state:
+        saved = load_holdings()
+        st.session_state.holdings_rows = clean_rows(saved.rows)
+        st.session_state.holdings_settings = saved
+        st.session_state.holdings_version = 0
+    saved = st.session_state.holdings_settings
+
+    with st.expander("Manual holdings", expanded=st.session_state.holdings_rows.empty):
+        left, middle, right = st.columns(3)
+        input_type = left.radio("Amounts are", list(INPUT_TYPES), horizontal=True,
+                                index=list(INPUT_TYPES).index(saved.input),
+                                format_func={"weights": "% weights", "values": "Dollar values"}.get)
+        if input_type == "values":
+            options = [LISTING, base] + [c for c in ["USD", "CAD", "EUR", "GBP", "JPY"] if c != base]
+            value_currency = middle.selectbox(
+                "Values are in (FX)", options, index=options.index(saved.value_currency) if saved.value_currency
+                in options else 0, format_func=lambda c: "each holding's own currency" if c == LISTING else c,
+                help="Amounts are converted to each holding's listing currency at today's rate. A row's own "
+                     "currency column overrides this.")
+            notional = saved.notional
+        else:
+            value_currency = saved.value_currency
+            notional = middle.number_input(f"Portfolio size ({base})", min_value=1.0, value=float(saved.notional),
+                                           step=10_000.0, help="Only used for dollar figures (NLV, beta-adjusted "
+                                           "exposure). Weights under 100% leave the rest as cash; over 100% is leverage.")
+        right.caption("Tickers in Yahoo format: `AAPL`, `SHOP.TO`, `7203.T`, `HSBA.L`. Use `CASH` (with a "
+                      "currency) for cash. Negative amounts are shorts.")
+
+        with st.popover("Paste lines"):
+            pasted = st.text_area("One per line, e.g. `AAPL 8%`, `SHOP.TO 5,000 CAD`, `cash 10% USD`", height=150)
+            if st.button("Add to the table") and pasted.strip():
+                rows, unreadable = parse_pasted(pasted)
+                st.session_state.holdings_rows = clean_rows(pd.concat([st.session_state.holdings_rows, rows]))
+                st.session_state.holdings_version += 1
+                if unreadable:
+                    st.warning("Couldn't read: " + "; ".join(unreadable))
+                st.rerun()
+
+        edited = st.data_editor(
+            st.session_state.holdings_rows, num_rows="dynamic", width="stretch",
+            key=f"holdings_editor_{st.session_state.holdings_version}",
+            column_config={
+                "ticker": st.column_config.TextColumn("Ticker", required=True),
+                "amount": st.column_config.NumberColumn("% weight" if input_type == "weights" else "Amount",
+                                                        format="%.2f"),
+                "currency": st.column_config.TextColumn("Currency (optional)", max_chars=3),
+            })
+
+        draft = Holdings(input_type, value_currency, notional, edited)
+        if st.button("Check & save", type="primary"):
+            with st.spinner("Checking tickers against Yahoo..."):
+                resolved = resolve_live(draft)
+            st.session_state.holdings_check = resolved
+            if resolved.problems:
+                st.error("Not saved. Fix these tickers first:\n\n" + "\n".join(f"- {p}" for p in resolved.problems))
+            else:
+                save_holdings(draft)
+                st.session_state.holdings_rows = clean_rows(edited)
+                st.session_state.holdings_settings = draft
+                st.success(f"Saved {len(clean_rows(edited))} holdings. Total {resolved.total_value:,.0f} {base}"
+                           + (f"; {resolved.cash_remainder_weight:+.1f}% left as cash."
+                              if input_type == "weights" and abs(resolved.cash_remainder_weight) > 1e-9 else "."))
+
+        check = st.session_state.get("holdings_check")
+        if check is not None and not check.table.empty:
+            st.dataframe(check.table, width="stretch", hide_index=True, column_config={
+                "price": st.column_config.NumberColumn("Price (listing ccy)", format="%.2f"),
+                "value_base": st.column_config.NumberColumn(f"Value ({base})", format="localized"),
+                "quantity": st.column_config.NumberColumn("Shares", format="%.2f"),
+                "weight": st.column_config.NumberColumn("Weight", format="percent"),
+            })
+
+
+base = settings["base_currency"]
+if positions_source == "holdings":
+    holdings_editor()
+    if clean_rows(st.session_state.holdings_rows).empty or not holdings_path().exists():
+        st.info("Add holdings above and click **Check & save** to run the analysis.")
+        st.stop()
+
+settings_key = (model, mode, frequency, tuple(factor_ids), ridge, int(window), positions_source,
+                positions_fingerprint(positions_source))
 try:
     analysis = run_analysis(*settings_key)
 except Exception as error:  # show the reason instead of a stack trace

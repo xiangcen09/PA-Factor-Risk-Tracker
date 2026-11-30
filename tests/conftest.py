@@ -13,3 +13,9 @@ def shared_config_only(monkeypatch):
     results on every machine. Flex tests pick the source explicitly and use tests/fixtures/.
     """
     monkeypatch.setattr(config, "USE_LOCAL_OVERRIDES", False)
+
+
+@pytest.fixture(autouse=True)
+def private_holdings_file(tmp_path, monkeypatch):
+    """Manual-entry tests read and write a temporary holdings file, never data/holdings.yaml."""
+    monkeypatch.setenv("RISK_TRACKER_HOLDINGS", str(tmp_path / "holdings.yaml"))

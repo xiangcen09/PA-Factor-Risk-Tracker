@@ -17,6 +17,7 @@ Weights that add to less than 100% leave the remainder as cash in the base curre
 100% is leverage (negative cash).
 """
 
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,7 +43,9 @@ class Holdings:
 
 
 def holdings_path() -> Path:
-    return PROJECT_ROOT / load_settings()["paths"]["holdings"]
+    """From settings.yaml; the RISK_TRACKER_HOLDINGS environment variable overrides it (tests use this)."""
+    override = os.environ.get("RISK_TRACKER_HOLDINGS")
+    return Path(override) if override else PROJECT_ROOT / load_settings()["paths"]["holdings"]
 
 
 def load_holdings(path: Path | None = None) -> Holdings:

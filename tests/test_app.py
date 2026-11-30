@@ -90,6 +90,32 @@ def test_flex_source_with_options_renders_and_reconciles(monkeypatch):
     assert any("IBKR reports a NAV" in text.value for text in list(app.caption) + list(app.warning))
 
 
+def test_manual_entry_without_holdings_asks_for_them():
+    app = run_app()
+    sidebar_radio(app, "Positions").set_value("holdings")
+    app.run()
+    assert not app.exception
+    assert any("Check & save" in info.value for info in app.info)
+
+
+def test_manual_entry_with_saved_weights_runs_the_analysis():
+    import pandas as pd
+    from src.data.holdings import Holdings, save_holdings
+    save_holdings(Holdings("weights", "listing", 100_000, pd.DataFrame(
+        [("AAPL", 40, ""), ("SHOP.TO", 25, ""), ("XOM", 20, "")], columns=["ticker", "amount", "currency"])))
+    app = run_app()
+    sidebar_radio(app, "Positions").set_value("holdings")
+    app.run()
+    assert_rendered(app)
+    holdings_table = next(df for df in app.dataframe if "status" in df.value.columns)
+    assert {"AAPL", "SHOP.TO", "XOM", "CASH_CAD"} <= set(holdings_table.value.index)  # 15% remainder = cash
+
+    next(button for button in app.button if button.label == "Check & save").click()
+    app.run()
+    assert any("Saved 3 holdings" in message.value and "+15.0% left as cash" in message.value
+               for message in app.success)
+
+
 def test_model_preset_resets_academic_factors():
     app = run_app()
     app.sidebar.selectbox(key="model").set_value("CAPM")

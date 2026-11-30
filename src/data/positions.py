@@ -44,6 +44,19 @@ def load_positions(source: str | None = None, refresh: bool = False) -> pd.DataF
     raise ValueError(f"Unknown positions_source {source!r}: use one of {POSITION_SOURCES}")
 
 
+def positions_fingerprint(source: str | None = None) -> str:
+    """Changes whenever the positions behind `source` change (file modified time), for cache keys."""
+    source = source or load_settings().get("positions_source", "csv")
+    paths = load_settings()["paths"]
+    if source == "holdings":
+        from src.data.holdings import holdings_path
+        path = holdings_path()
+    else:
+        file = {"csv": paths["positions_csv"], "flex": paths["flex_statement"]}.get(source)
+        path = PROJECT_ROOT / file if file else None
+    return f"{source}:{path.stat().st_mtime_ns}" if path and path.exists() else f"{source}:none"
+
+
 def load_positions_csv(path: Path | None = None) -> pd.DataFrame:
     """Read the hand-written positions CSV and add the price ticker for each holding."""
     if path is None:
